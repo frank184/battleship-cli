@@ -1,9 +1,13 @@
 require "bundler/setup"
-require "minitest/autorun"
+
+require "simplecov"
+SimpleCov.start { skip "/test/" }
+
 require "stringio"
 require_relative "../lib/battleship"
-require "minitest/reporters"
 
+require "minitest/autorun"
+require "minitest/reporters"
 Minitest::Reporters.use!(
   Minitest::Reporters::DefaultReporter.new(color: true)
 )
