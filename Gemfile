@@ -1,4 +1,11 @@
-source "https://rubygems.org"
+# frozen_string_literal: true
 
-gem "minitest", "~> 5.26"
-gem "rake", "~> 13.3"
+source "https://rubygems.org"
+ruby "4.0.10"
+
+gem "rake"
+
+group :test do
+  gem "minitest"
+  gem "minitest-reporters"
+end
