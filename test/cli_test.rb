@@ -11,10 +11,6 @@ class CLITest < Minitest::Test
     output.string
   end
 
-  def expected_output(*messages)
-    messages.join("\n") + "\n"
-  end
-
   def test_cli_initialization
     assert_instance_of Battleship::CLI, Battleship::CLI.new
   end
