@@ -1,0 +1,16 @@
+AllCops:
+  TargetRubyVersion: 3.1
+  NewCops: enable
+  Include:
+    - "**/*.rb"
+    - "**/*.rake"
+    - "**/Rakefile"
+    - "**/Gemfile"
+    - "exe/*"
+    - "bin/*"
+  Exclude:
+    - "vendor/**/*"
+    - "pkg/**/*"
+
+Layout/LineLength:
+  Max: 120
