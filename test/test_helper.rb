@@ -1,17 +1,19 @@
-require "bundler/setup"
+# frozen_string_literal: true
 
-require "simplecov"
-SimpleCov.start { skip "/test/" }
+require 'bundler/setup'
 
-require "stringio"
-require_relative "../lib/battleship"
+require 'simplecov'
+SimpleCov.start { skip '/test/' }
 
-require "minitest/autorun"
-require "minitest/reporters"
+require 'stringio'
+require_relative '../lib/battleship'
+
+require 'minitest/autorun'
+require 'minitest/reporters'
 Minitest::Reporters.use!(
   Minitest::Reporters::DefaultReporter.new(color: true)
 )
 
-  def expected_output(*messages)
-    messages.join("\n") + "\n"
-  end
+def expected_output(*messages)
+  "#{messages.map(&:chomp).join("\n")}\n"
+end

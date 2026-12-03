@@ -1,5 +1,7 @@
 #!/usr/bin/env ruby
-require "bundler/setup"
-require_relative "../lib/battleship"
+# frozen_string_literal: true
+
+require 'bundler/setup'
+require_relative '../lib/battleship'
 
 Battleship::CLI.new(interactive: $stdin.tty?).run
