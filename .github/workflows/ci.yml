@@ -35,4 +35,4 @@ jobs:
         run: bundle exec rake test
 
       - name: Smoke test CLI executable
-        run: bundle exec exe/battleship-cli --version
+        run: bundle exec ruby bin/battleship --version
