@@ -7,6 +7,7 @@ gem 'matrix', '~> 0.4.3'
 gem 'rake'
 
 group :development, :test do
+  gem 'debug'
   gem 'rubocop', require: false
 end
 
