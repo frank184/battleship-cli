@@ -15,13 +15,14 @@ class ExecutableTest < Minitest::Test
       stdin_data: "HELP\nQUIT\n"
     )
 
-    assert status.success?, stderr
+    assert_predicate status, :success?, stderr
     assert_equal '', stderr
     expected = expected_output(
       Battleship::CLI::MSG[:HEADER],
       Battleship::CLI::MSG[:HELP],
       Battleship::CLI::MSG[:BYE]
     )
+
     assert_equal expected, stdout
   end
 end

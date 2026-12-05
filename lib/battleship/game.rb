@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Battleship
+  # Represents the Battleship game, managing players, turns, and game state.
   class Game
     attr_accessor :current_player
     attr_reader :mode, :state, :boards, :winner
@@ -36,7 +37,7 @@ module Battleship
       raise StateError, 'Cannot start the game while boards are not ready' unless ready?
 
       start!
-      true
+      self
     end
 
     def fire(at)
@@ -86,16 +87,16 @@ module Battleship
 
     def evaluate_state
       case @state
-      when 'setup'
-        @current_player = next_player if player_board.ready?
-      when 'start'
-        if opponent_board.defeat?
-          @winner = @current_player
-          over!
-        else
-          @current_player = next_player
-        end
+      when 'setup' then @current_player = next_player if player_board.ready?
+      when 'start' then evaluate_active_turn
       end
+    end
+
+    def evaluate_active_turn
+      return @current_player = next_player unless opponent_board.defeat?
+
+      @winner = @current_player
+      over!
     end
   end
 end

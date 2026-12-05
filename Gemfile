@@ -9,6 +9,8 @@ gem 'rake'
 group :development, :test do
   gem 'debug'
   gem 'rubocop', require: false
+  gem 'rubocop-minitest'
+  gem 'rubocop-rake'
 end
 
 group :test do

@@ -23,12 +23,14 @@ class ShipTest < Minitest::Test
       coordinates = [[0, 0], [0, 1]]
       @ship.assign(coordinates)
       coord_vec = coordinates.map { |c| Vector[*c] }
+
       assert_equal coord_vec, @ship.coordinates
     end
 
     def test_assign_with_vector
       coordinates = [Vector[0, 0], Vector[0, 1]]
       @ship.assign(coordinates.dup)
+
       assert_equal coordinates, @ship.coordinates
     end
 
@@ -39,18 +41,22 @@ class ShipTest < Minitest::Test
 
     def test_hit_with_array
       @ship.assign([[0, 0], [0, 1]])
-      refute @ship.hit?
+
+      refute_predicate @ship, :hit?
       @ship.hit([0, 0])
-      assert @ship.hit?
+
+      assert_predicate @ship, :hit?
       assert @ship.hit?([0, 0])
       assert_includes @ship.hits, Vector[0, 0]
     end
 
     def test_hit_with_vector
       @ship.assign([Vector[0, 0], Vector[0, 1]])
-      refute @ship.hit?
+
+      refute_predicate @ship, :hit?
       @ship.hit(Vector[0, 0])
-      assert @ship.hit?
+
+      assert_predicate @ship, :hit?
       assert @ship.hit?(Vector[0, 0])
       assert_includes @ship.hits, Vector[0, 0]
     end
@@ -63,24 +69,28 @@ class ShipTest < Minitest::Test
 
     def test_hit?
       @ship.assign([[0, 0], [0, 1]])
+
       refute @ship.hit?([0, 0])
       @ship.hit([0, 0])
-      assert @ship.hit?
+
+      assert_predicate @ship, :hit?
       assert @ship.hit?([0, 0])
     end
 
     def test_sunk?
-      refute @ship.sunk?
+      refute_predicate @ship, :sunk?
       @ship.assign([[0, 0], [0, 1]])
       @ship.hit([0, 0])
       @ship.hit([0, 1])
-      assert @ship.sunk?
+
+      assert_predicate @ship, :sunk?
     end
 
     def test_placed?
-      refute @ship.placed?
+      refute_predicate @ship, :placed?
       @ship.assign([[0, 0], [0, 1]])
-      assert @ship.placed?
+
+      assert_predicate @ship, :placed?
     end
   end
 end

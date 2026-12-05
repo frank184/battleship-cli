@@ -1,3 +1,7 @@
+plugins:
+  - rubocop-minitest
+  - rubocop-rake
+
 AllCops:
   TargetRubyVersion: 3.1
   NewCops: enable
@@ -17,3 +21,20 @@ Naming/VariableNumber:
 
 Layout/LineLength:
   Max: 120
+
+Metrics/MethodLength:
+  Exclude:
+    - 'test/**/*'
+
+Metrics/AbcSize:
+  Exclude:
+    - 'test/**/*'
+
+Metrics/ClassLength:
+  CountAsOne:
+    - heredoc
+    - array
+    - hash
+
+Minitest/MultipleAssertions:
+  Enabled: false

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Battleship
+  # Command-line interface for interacting with the Battleship game.
   class CLI
     MSG = {
       HEADER: 'Battleship practice shell',
@@ -26,17 +27,6 @@ module Battleship
       BYE: 'Goodbye.'
     }.freeze
 
-    CMD = {
-      QUIT: %w[QUIT Q EXIT],
-      HELP: ['HELP', '?'],
-      PLACE: %w[PLACE P],
-      START: ['START', '!'],
-      FIRE: %w[FIRE F],
-      SHOW: %w[SHOW S],
-      CURRENT: %w[CURRENT C],
-      CLEAR: %w[CLEAR CL]
-    }.freeze
-
     attr_reader :game
 
     def initialize(input: $stdin, output: $stdout, interactive: false)
@@ -44,44 +34,16 @@ module Battleship
       @output = output
       @interactive = interactive
       @game = Game.new
+      @parser = CmdParser.new(@game)
     end
 
     def run
       @output.puts MSG[:HEADER]
       loop do
-        if @interactive
-          @output.print "#{@game.current_player} > "
-          @output.flush
-        end
-        command = @input.gets
-        break if command.nil?
-
-        cmd, *args = parse_command(command)
-        break if %i[quit skip].include?(cmd)
-
-        send(cmd, *args)
-      rescue ArgumentError, Game::StateError => e
-        @output.puts e.message
+        command = read_command
+        break if command.nil? || !execute_command(command)
       end
       @output.puts MSG[:BYE]
-    end
-
-    def parse_command(command)
-      cmd, *args = command.strip.split(/\s+/)
-      case cmd&.strip&.upcase
-      when *CMD[:PLACE] then [:place, *parse_place_args(args)]
-      when *CMD[:START] then [:start]
-      when *CMD[:SHOW]  then [:show, parse_player(args[0])]
-      when *CMD[:CURRENT] then [:current]
-      when *CMD[:CLEAR] then [:clear]
-      when *CMD[:FIRE]  then [:fire, self.class.parse_coord(args[0])]
-      when *CMD[:HELP]  then [:help]
-      when *CMD[:QUIT]  then [:quit]
-      else [:unknown, cmd]
-      end
-    rescue ArgumentError => e
-      @output.puts e.message
-      :skip
     end
 
     def help
@@ -125,29 +87,26 @@ module Battleship
       @output.flush
     end
 
-    # Helper to convert "B3" -> Vector[1, 2] (row 1, col 2)
-    def self.parse_coord(label)
-      row = label[0].upcase.ord - 'A'.ord
-      col = label[1..].to_i - 1
-      Vector[row, col]
-    end
-
-    # Helper to convert Vector[1, 2] -> "B3"
-    def self.format_coord(vec)
-      row_char = ('A'.ord + vec[0]).chr
-      "#{row_char}#{vec[1] + 1}"
-    end
-
-    # Helper to convert "H" -> :horizontal and "V" -> :vertical
-    def self.parse_dir(label)
-      case label&.upcase
-      when 'H' then :horizontal
-      when 'V' then :vertical
-      else raise ArgumentError, "Invalid direction: #{label}"
-      end
-    end
-
     private
+
+    def read_command
+      if @interactive
+        @output.print "#{@game.current_player} > "
+        @output.flush
+      end
+      @input.gets
+    end
+
+    def execute_command(command)
+      cmd, *args = @parser.parse(command)
+      return false if %i[quit skip].include?(cmd)
+
+      send(cmd, *args)
+      true
+    rescue ArgumentError, Game::StateError => e
+      @output.puts e.message
+      true
+    end
 
     def evaluate_turn
       previous_player = @game.current_player
@@ -158,6 +117,76 @@ module Battleship
       @output.puts(message) if message
       @output.puts("Now it's #{@game.current_player}'s turn.") if player_changed
       @output.puts("Winner! #{@game.winner} has won.") if @game.over?
+    end
+  end
+
+  # Command parser for the Battleship CLI. Parses user input into commands and arguments.
+  class CmdParser
+    CMD = {
+      quit: %w[QUIT Q EXIT],
+      help: ['HELP', '?'],
+      place: %w[PLACE P],
+      start: ['START', '!'],
+      fire: %w[FIRE F],
+      show: %w[SHOW S],
+      current: %w[CURRENT C],
+      clear: %w[CLEAR CL]
+    }.freeze
+
+    PARSERS = {
+      place: :parse_place,
+      show: :parse_show,
+      fire: :parse_fire,
+      quit: :parse_no_args,
+      help: :parse_no_args,
+      start: :parse_no_args,
+      current: :parse_no_args,
+      clear: :parse_no_args
+    }.freeze
+
+    def self.parse_coord(label)
+      row = label[0].upcase.ord - 'A'.ord
+      col = label[1..].to_i - 1
+      Vector[row, col]
+    end
+
+    def self.format_coord(vec)
+      row_char = ('A'.ord + vec[0]).chr
+      "#{row_char}#{vec[1] + 1}"
+    end
+
+    def self.parse_dir(label)
+      case label&.upcase
+      when 'H' then :horizontal
+      when 'V' then :vertical
+      else raise ArgumentError, "Invalid direction: #{label}"
+      end
+    end
+
+    def initialize(game)
+      @game = game
+    end
+
+    def parse(command)
+      cmd, *args = command.strip.split(/\s+/)
+      action = resolve_action(cmd)
+      return [:unknown, cmd] unless action
+
+      send(PARSERS[action], action, args)
+    end
+
+    def parse_no_args(action, _args) = [action]
+    def parse_place(_action, args) = [:place, *parse_place_args(args)]
+    def parse_show(_action, args) = [:show, parse_player(args[0])]
+    def parse_fire(_action, args) = [:fire, self.class.parse_coord(args[0])]
+
+    private
+
+    def resolve_action(cmd)
+      CMD.each do |action, aliases|
+        return action if aliases.include?(cmd&.upcase)
+      end
+      nil
     end
 
     def parse_player(label)

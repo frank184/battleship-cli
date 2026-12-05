@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Battleship
+  # Represents a ship in the Battleship game, tracking its type, coordinates, and hit status.
   class Ship
     TYPES = {
       patrol: { name: 'Patrol', length: 2 },
