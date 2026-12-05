@@ -4,4 +4,8 @@
 require 'bundler/setup'
 require_relative '../lib/battleship'
 
-Battleship::CLI.new(interactive: $stdin.tty?).run
+if ARGV[0] == '--version'
+  puts Battleship::VERSION
+else
+  Battleship::CLI.new(interactive: $stdin.tty?).run
+end
