@@ -48,7 +48,6 @@ module Battleship
 
     def run
       @output.puts MSG[:HEADER]
-
       loop do
         if @interactive
           @output.print "#{@game.current_player} > "
@@ -58,12 +57,12 @@ module Battleship
         break if command.nil?
 
         cmd, *args = parse_command(command)
-        break if [:quit, :skip].include?(cmd)
+        break if %i[quit skip].include?(cmd)
+
         send(cmd, *args)
       rescue ArgumentError, Game::StateError => e
         @output.puts e.message
       end
-
       @output.puts MSG[:BYE]
     end
 

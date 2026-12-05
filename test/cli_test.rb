@@ -35,6 +35,8 @@ class CLITest < Minitest::Test
     end
 
     def test_run
+      @cli.run
+      assert_includes @output.string, Battleship::CLI::MSG[:HEADER]
     end
 
     def test_parse_command
@@ -198,7 +200,7 @@ class CLITest < Minitest::Test
     def test_parse_show_command
       Battleship::CLI::CMD[:SHOW].each do |cmd|
         assert_equal :player_1, @cli.game.current_player
-        assert_equal %i[show player_2], @cli.parse_command("#{cmd}")
+        assert_equal %i[show player_2], @cli.parse_command(cmd.to_s)
         assert_equal %i[show player_1], @cli.parse_command("#{cmd} ME")
         assert_equal %i[show player_1], @cli.parse_command("#{cmd} player_1")
         assert_equal %i[show player_2], @cli.parse_command("#{cmd} player_2")

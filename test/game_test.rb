@@ -20,10 +20,11 @@ class GameTest < Minitest::Test
   def setup_player_board(player)
     next_player = @game.next_player
     assert_equal player, @game.current_player
-    @game.place(:cruiser, [0, 0], :horizontal)
-    @game.place(:patrol, [1, 0], :vertical)
+    coord1 = @game.place(:cruiser, [0, 0], :horizontal)
+    coord2 = @game.place(:patrol, [1, 0], :vertical)
     assert @game.boards[player].ready?
     assert_equal @game.current_player, next_player
+    [coord1, coord2]
   end
 
   class InterfaceTest < GameTest
@@ -34,10 +35,13 @@ class GameTest < Minitest::Test
       assert_nil @game.winner
     end
 
-    def test_evaluate_state
-    end
-
     def test_place
+      cruiser, patrol = setup_player_board(:player_1)
+      assert_equal [Vector[0, 0], Vector[0, 1], Vector[0, 2]], cruiser
+      assert_equal [Vector[1, 0], Vector[2, 0]], patrol
+      cruiser, patrol = setup_player_board(:player_2)
+      assert_equal [Vector[0, 0], Vector[0, 1], Vector[0, 2]], cruiser
+      assert_equal [Vector[1, 0], Vector[2, 0]], patrol
     end
 
     def test_start

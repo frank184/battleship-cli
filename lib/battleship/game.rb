@@ -25,20 +25,6 @@ module Battleship
       end
     end
 
-    def evaluate_state
-      case @state
-      when 'setup'
-        @current_player = next_player if player_board.ready?
-      when 'start'
-        if opponent_board.defeat?
-          @winner = @current_player
-          over!
-        else
-          @current_player = next_player
-        end
-      end
-    end
-
     def place(type, coord, dir)
       setup_error!('place ship')
       coords = player_board.place(type, coord, dir)
@@ -96,6 +82,20 @@ module Battleship
 
     STATES.each do |state|
       define_method("#{state}!") { @state = state }
+    end
+
+    def evaluate_state
+      case @state
+      when 'setup'
+        @current_player = next_player if player_board.ready?
+      when 'start'
+        if opponent_board.defeat?
+          @winner = @current_player
+          over!
+        else
+          @current_player = next_player
+        end
+      end
     end
   end
 end
