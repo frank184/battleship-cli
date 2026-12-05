@@ -195,8 +195,7 @@ module Battleship
       when 'opponent', nil then @game.next_player
       when 'player_1' then :player_1
       when 'player_2' then :player_2
-      else
-        raise ArgumentError, "Invalid player: #{label}"
+      else raise ArgumentError, "Invalid player: #{label}"
       end
     end
 
