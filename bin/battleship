@@ -9,4 +9,6 @@ if ARGV.include?('--version') || ARGV.include?('-v')
   exit 0
 end
 
-Battleship::CLI.new(interactive: $stdin.tty?).run
+mode = ARGV.include?('--single_player') ? :single_player : :multi_player
+game = Battleship::Game.new(mode: mode, fleet: { patrol: 1, cruiser: 1 })
+Battleship::CLI.new(interactive: $stdin.tty?, game: game).run

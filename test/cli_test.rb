@@ -29,7 +29,7 @@ class CLITest < Minitest::Test
     def test_run
       @cli.run
 
-      assert_includes @output.string, Battleship::CLI::MSG[:HEADER]
+      assert_includes @output.string, Battleship::CLI::MSG[:HEADER] % @game.mode
     end
 
     def test_help
@@ -70,12 +70,19 @@ class CLITest < Minitest::Test
 
       assert_includes @output.string, 'Hit!'
     end
+
+    def test_current
+      assert_equal :player_1, @cli.game.current_player
+      @cli.current
+
+      assert_includes @output.string, "Current player: #{@cli.game.current_player}"
+    end
   end
 
   class RunLoopTest < CLITest
     def test_help_then_quit_does_not_read_following_command
       expected = expected_output(
-        Battleship::CLI::MSG[:HEADER],
+        Battleship::CLI::MSG[:HEADER] % @game.mode,
         Battleship::CLI::MSG[:HELP],
         Battleship::CLI::MSG[:BYE]
       )
@@ -92,7 +99,7 @@ class CLITest < Minitest::Test
 
     def test_empty_input_exits_cleanly
       expected = expected_output(
-        Battleship::CLI::MSG[:HEADER],
+        Battleship::CLI::MSG[:HEADER] % @game.mode,
         Battleship::CLI::MSG[:BYE]
       )
 
@@ -113,7 +120,7 @@ class CLITest < Minitest::Test
 
     def test_run_handles_end_of_input
       expected = expected_output(
-        Battleship::CLI::MSG[:HEADER],
+        Battleship::CLI::MSG[:HEADER] % @game.mode,
         Battleship::CLI::MSG[:HELP],
         Battleship::CLI::MSG[:BYE]
       )
@@ -123,7 +130,7 @@ class CLITest < Minitest::Test
 
     def test_quit_commands
       expected = expected_output(
-        Battleship::CLI::MSG[:HEADER],
+        Battleship::CLI::MSG[:HEADER] % @game.mode,
         Battleship::CLI::MSG[:BYE]
       )
 
@@ -143,6 +150,24 @@ class CLITest < Minitest::Test
 
       assert_includes result, 'Invalid PLACE command format: PLACE <type> <coord> <dir>'
     end
+
+    def test_evaluate_prints_turn_changes_in_multi_player_mode
+      @game.mode = :multi_player
+      @cli.place(:cruiser, Vector[0, 0], :horizontal)
+      @cli.place(:patrol, Vector[1, 0], :vertical)
+
+      assert_includes @output.string, 'Ship placed.'
+      assert_includes @output.string, "Now it's #{@cli.game.current_player}'s turn."
+    end
+
+    def test_evaluate_turn_prints_winner
+      @game.winner = :player_1
+      @game.state = :over
+
+      @cli.evaluate_turn { '' }
+
+      assert_includes @output.string, 'Winner! player_1 has won.'
+    end
   end
 end
 
@@ -153,6 +178,29 @@ class CmdParserTest < Minitest::Test
       fleet: { cruiser: 1, patrol: 1 }
     )
     @parser = Battleship::CmdParser.new(@game)
+  end
+
+  def test_parse_initialize
+    assert_instance_of Battleship::CmdParser, @parser
+  end
+
+  def test_parse_coord
+    [nil, '', 'A', '1', 'AA', '11', 'A1A'].each do |coord|
+      err = assert_raises(ArgumentError) { Battleship::CmdParser.parse_coord(coord) }
+      assert_match(/Invalid coordinate/, err.message)
+    end
+
+    assert_equal Vector[0, 0], Battleship::CmdParser.parse_coord('A1')
+  end
+
+  def test_format_coord
+    assert_equal 'A1', Battleship::CmdParser.format_coord([0, 0])
+  end
+
+  def test_parse_dir
+    assert_equal :horizontal, Battleship::CmdParser.parse_dir('H')
+    assert_equal :vertical, Battleship::CmdParser.parse_dir('V')
+    assert_raises(ArgumentError) { Battleship::CmdParser.parse_dir('X') }
   end
 
   def test_parse_quit_command
@@ -193,6 +241,7 @@ class CmdParserTest < Minitest::Test
       assert_equal %i[show player_1], @parser.parse("#{cmd} ME")
       assert_equal %i[show player_1], @parser.parse("#{cmd} player_1")
       assert_equal %i[show player_2], @parser.parse("#{cmd} player_2")
+      assert_raises(ArgumentError) { @parser.parse("#{cmd} invalid") }
     end
   end
 

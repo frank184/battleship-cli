@@ -18,7 +18,7 @@ class ExecutableTest < Minitest::Test
     assert_predicate status, :success?, stderr
     assert_equal '', stderr
     expected = expected_output(
-      Battleship::CLI::MSG[:HEADER],
+      Battleship::CLI::MSG[:HEADER] % :multi_player,
       Battleship::CLI::MSG[:HELP],
       Battleship::CLI::MSG[:BYE]
     )
