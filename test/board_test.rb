@@ -19,28 +19,28 @@ class BoardTest < Minitest::Test
 
     def test_place
       assert_equal 2, @board.ships.size
-      refute_predicate @board.ships[0], :placed?
-      refute_predicate @board.ships[1], :placed?
+      patrol, cruiser = @board.ships
+
+      refute_predicate patrol, :placed?
+      refute_predicate cruiser, :placed?
 
       err = assert_raises(ArgumentError) { @board.place(:wrong, [0, 0], :diagonal) }
       assert_equal 'Invalid ship type: wrong', err.message
       err = assert_raises(ArgumentError) { @board.place(:cruiser, [0, 0], :diagonal) }
       assert_equal 'Invalid direction: diagonal', err.message
       err = assert_raises(ArgumentError) { @board.place(:patrol, [-1, 0], :horizontal) }
-      assert_equal 'Ship placement out of bounds', err.message
+      assert_equal 'Ship placement out of bounds: [-1, 0]', err.message
 
-      assert_equal [Vector[0, 0], Vector[0, 1], Vector[0, 2]],
-                   @board.place(:cruiser, [0, 0], :horizontal)
+      assert_equal cruiser, @board.place(:cruiser, [0, 0], :horizontal)
       err = assert_raises(ArgumentError) { @board.place(:patrol, [0, 0], :horizontal) }
       assert_equal 'Ship overlaps another', err.message
-      assert_equal [Vector[1, 0], Vector[2, 0]],
-                   @board.place(:patrol, [1, 0], :vertical)
+      assert_equal patrol, @board.place(:patrol, [1, 0], :vertical)
 
       err = assert_raises(ArgumentError) { @board.place(:cruiser, [0, 0], :horizontal) }
       assert_equal 'Ship already placed', err.message
 
-      assert_predicate @board.ships[0], :placed?
-      assert_predicate @board.ships[1], :placed?
+      assert_predicate patrol, :placed?
+      assert_predicate cruiser, :placed?
     end
 
     def test_fire
@@ -109,7 +109,7 @@ class BoardTest < Minitest::Test
     end
   end
 
-  class DisplayQATest < BoardTest
+  class DisplayTest < BoardTest
     def test_display_empty_board
       board_output = @board.show
 
@@ -123,10 +123,10 @@ class BoardTest < Minitest::Test
     end
 
     def test_display_board_with_ships
-      assert_equal [Vector[0, 0], Vector[0, 1], Vector[0, 2]],
-                   @board.place(:cruiser, [0, 0], :horizontal)
-      assert_equal [Vector[1, 0], Vector[2, 0]],
-                   @board.place(:patrol, [1, 0], :vertical)
+      patrol, cruiser = @board.ships
+
+      assert_equal cruiser, @board.place(:cruiser, [0, 0], :horizontal)
+      assert_equal patrol, @board.place(:patrol, [1, 0], :vertical)
       board_output = @board.show(hide: false)
 
       assert_equal board_fixture(:layout), board_output
@@ -144,8 +144,8 @@ class BoardTest < Minitest::Test
       @board.fire([1, 1])
       board_output = @board.show
       expected_output = board_fixture(:empty)
-      expected_output[1][1] = Battleship::Board::CHARS[:hit]
-      expected_output[2][2] = Battleship::Board::CHARS[:miss]
+      expected_output[1][1] = Battleship::Board::Display::CHARS[:hit]
+      expected_output[2][2] = Battleship::Board::Display::CHARS[:miss]
 
       assert_equal expected_output, board_output
       #    1   2   3   4   5
@@ -164,9 +164,9 @@ class BoardTest < Minitest::Test
       @board.fire([1, 1])
       board_output = @board.show(hide: false)
       expected_output = board_fixture(:layout)
-      expected_output[1][1] = Battleship::Board::CHARS[:hit]
-      expected_output[1][2] = Battleship::Board::CHARS[:hit]
-      expected_output[2][2] = Battleship::Board::CHARS[:miss]
+      expected_output[1][1] = Battleship::Board::Display::CHARS[:hit]
+      expected_output[1][2] = Battleship::Board::Display::CHARS[:hit]
+      expected_output[2][2] = Battleship::Board::Display::CHARS[:miss]
 
       assert_equal expected_output, board_output
       #    1   2   3   4   5

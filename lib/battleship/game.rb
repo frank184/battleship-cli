@@ -3,22 +3,23 @@
 module Battleship
   # Represents the Battleship game, managing players, turns, and game state.
   class Game
-    attr_accessor :current_player
-    attr_reader :mode, :state, :boards, :winner
+    attr_accessor :mode, :current_player, :state, :winner
+    attr_reader :boards, :bot
 
-    def initialize(mode: :single_player, fleet: { cruiser: 1, patrol: 1 })
+    def initialize(mode: :multi_player, fleet: { cruiser: 1, patrol: 1 })
       @current_player = :player_1
       @mode = mode
-      @state = 'setup'
+      @state = :setup
       @winner = nil
       @boards = {
         player_1: Board.new(fleet),
         player_2: Board.new(fleet)
       }
+      @bot = Bot.new(self) if single_player?
     end
 
     class StateError < StandardError; end
-    STATES = %w[setup start over].freeze
+    STATES = %i[setup start over].freeze
     STATES.each do |state|
       define_method("#{state}?") { @state == state }
       define_method("#{state}_error!") do |action|
@@ -35,6 +36,7 @@ module Battleship
 
     def start
       raise StateError, 'Cannot start the game while boards are not ready' unless ready?
+      raise StateError, 'Cannot start the game while game is over' if over?
 
       start!
       self
@@ -49,14 +51,9 @@ module Battleship
 
     def show(player)
       case player
-      when @current_player
-        player_board.show(hide: false)
-      when next_player
-        opponent_board.show(hide: true)
-      when nil
-        opponent_board.show
-      else
-        raise ArgumentError, "Invalid player: #{player}"
+      when @current_player  then player_board.show(hide: false)
+      when next_player, nil then opponent_board.show(hide: true)
+      else raise ArgumentError, "Invalid player: #{player}"
       end
     end
 
@@ -79,6 +76,23 @@ module Battleship
       @boards[:player_1].ready? && @boards[:player_2].ready?
     end
 
+    def single_player?
+      @mode == :single_player
+    end
+
+    def multi_player?
+      @mode == :multi_player
+    end
+
+    def bot_turn
+      return unless single_player? && @current_player == :player_2 && !over?
+
+      case @state
+      when :setup then @bot.setup_board
+      when :start then @bot.fire
+      end
+    end
+
     private
 
     STATES.each do |state|
@@ -87,8 +101,8 @@ module Battleship
 
     def evaluate_state
       case @state
-      when 'setup' then @current_player = next_player if player_board.ready?
-      when 'start' then evaluate_active_turn
+      when :setup then @current_player = next_player if player_board.ready?
+      when :start then evaluate_active_turn
       end
     end
 

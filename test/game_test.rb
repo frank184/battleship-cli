@@ -21,19 +21,19 @@ class GameTest < Minitest::Test
     def test_initialization
       assert_instance_of Battleship::Game, @game
       assert_equal :player_1, @game.current_player
-      assert_equal 'setup', @game.state
+      assert_equal :setup, @game.state
       assert_nil @game.winner
     end
 
     def test_place
       cruiser, patrol = setup_player_board(:player_1)
 
-      assert_equal [Vector[0, 0], Vector[0, 1], Vector[0, 2]], cruiser
-      assert_equal [Vector[1, 0], Vector[2, 0]], patrol
+      assert_equal [Vector[0, 0], Vector[0, 1], Vector[0, 2]], cruiser.coordinates
+      assert_equal [Vector[1, 0], Vector[2, 0]], patrol.coordinates
       cruiser, patrol = setup_player_board(:player_2)
 
-      assert_equal [Vector[0, 0], Vector[0, 1], Vector[0, 2]], cruiser
-      assert_equal [Vector[1, 0], Vector[2, 0]], patrol
+      assert_equal [Vector[0, 0], Vector[0, 1], Vector[0, 2]], cruiser.coordinates
+      assert_equal [Vector[1, 0], Vector[2, 0]], patrol.coordinates
     end
 
     def test_start
@@ -66,9 +66,12 @@ class GameTest < Minitest::Test
 
       assert @game.start
       assert_equal board_fixture(:layout), @game.show(:player_1)
+      assert_equal board_fixture(:empty), @game.show(nil)
       @game.current_player = :player_2
 
       assert_equal board_fixture(:layout), @game.show(:player_2)
+      err = assert_raises(ArgumentError) { @game.show(:invalid) }
+      assert_match(/Invalid player/, err.message)
     end
 
     def test_player_board
@@ -82,8 +85,10 @@ class GameTest < Minitest::Test
     end
 
     def test_next_player
-      assert_equal :player_1, @game.current_player
+      @game.current_player = :player_1
+
       assert_equal :player_2, @game.next_player
+
       @game.current_player = :player_2
 
       assert_equal :player_1, @game.next_player
@@ -97,6 +102,16 @@ class GameTest < Minitest::Test
       setup_player_board(:player_2)
 
       assert_predicate @game, :ready?
+    end
+
+    def test_bot_turn
+      setup_player_board(:player_1)
+
+      assert_equal :player_2, @game.current_player
+      patrol, cruiser = @game.bot_turn
+
+      assert_instance_of Battleship::Ship, patrol
+      assert_instance_of Battleship::Ship, cruiser
     end
   end
 
@@ -126,6 +141,19 @@ class GameTest < Minitest::Test
       refute_predicate @game, :ready?
       err = assert_raises(Battleship::Game::StateError) { @game.start }
       assert_match(/Cannot start/, err.message)
+    end
+
+    def test_bot_turn_places_ships_during_setup
+      setup_player_board(:player_1)
+
+      ships = @game.bot_turn
+      patrol, cruiser = ships
+
+      assert_instance_of Array, ships
+      assert_instance_of Battleship::Ship, patrol
+      assert_instance_of Battleship::Ship, cruiser
+      assert_predicate patrol, :placed?
+      assert_predicate cruiser, :placed?
     end
 
     def test_current_player_is_player_1_after_player_2_places_ships
@@ -167,6 +195,22 @@ class GameTest < Minitest::Test
       assert_equal :player_1, @game.current_player
     end
 
+    def test_current_player_remains_after_invalid_fire
+      current_player = @game.current_player
+      err = assert_raises(ArgumentError) { @game.fire([9, 9]) } # Assuming [9, 9] is invalid
+      assert_match(/Coordinate out of bounds/, err.message)
+      assert_equal current_player, @game.current_player
+    end
+
+    def test_current_player_changes_after_valid_fire
+      current_player = @game.current_player
+      next_player = @game.next_player
+      @game.fire([0, 0])
+
+      assert_equal next_player, @game.current_player
+      assert_equal current_player, @game.next_player
+    end
+
     def test_player_layouts
       assert_equal board_fixture(:layout), @game.show(:player_1)
       @game.current_player = :player_2
@@ -182,11 +226,17 @@ class GameTest < Minitest::Test
       assert ship.hit?(coord)
     end
 
-    def test_current_player_changes_after_fire
-      next_player = @game.next_player
-      @game.fire([0, 0])
+    def test_bot_turn_fires_once_at_opponent_then_changes_turn
+      @game.current_player = :player_2
+      target = @game.boards.fetch(:player_1)
+      shots_before = target.shots.dup
+      @game.bot_turn
+      new_shots = target.shots - shots_before
 
-      assert_equal next_player, @game.current_player
+      assert_equal 1, new_shots.size
+      assert_equal shots_before.size + 1, target.shots.size
+      assert_equal :player_1, @game.current_player
+      refute_predicate @game, :over?
     end
   end
 

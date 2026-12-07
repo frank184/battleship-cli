@@ -4,12 +4,12 @@ module Battleship
   # Command-line interface for interacting with the Battleship game.
   class CLI
     MSG = {
-      HEADER: 'Battleship practice shell',
+      HEADER: 'Battleship practice shell [mode: %s]',
       HELP: <<~HELP.chomp,
         usage:
           HELP                        Print helper message
           QUIT                        Exit the game
-          PLACE <coord> <dir>         Place a ship on the board
+          PLACE <type> <coord> <dir>  Place a ship on the board
           START                       Start the game
           FIRE  <coord>               Fire at a coordinate
           SHOW  <player>              Show the current board for the specified player
@@ -29,17 +29,18 @@ module Battleship
 
     attr_reader :game
 
-    def initialize(input: $stdin, output: $stdout, interactive: false)
+    def initialize(input: $stdin, output: $stdout, interactive: false, game: Game.new)
+      @game = game
       @input = input
       @output = output
       @interactive = interactive
-      @game = Game.new
       @parser = CmdParser.new(@game)
     end
 
     def run
-      @output.puts MSG[:HEADER]
+      @output.puts MSG[:HEADER] % @game.mode
       loop do
+        @game.bot_turn
         command = read_command
         break if command.nil? || !execute_command(command)
       end
@@ -68,7 +69,7 @@ module Battleship
     def show(player)
       board = @game.show(player)
       @output.puts "Showing #{player}'s board:"
-      @output.puts(board.map { |row| row.join(' ') })
+      @output.puts(board.map(&:join))
     end
 
     def fire(coord)
@@ -85,6 +86,17 @@ module Battleship
     def clear
       @output.write("\ec")
       @output.flush
+    end
+
+    def evaluate_turn
+      previous_player = @game.current_player
+      message = yield
+      player_changed = previous_player != @game.current_player && @game.multi_player?
+
+      clear if player_changed
+      @output.puts(message) if message
+      @output.puts("Now it's #{@game.current_player}'s turn.") if player_changed
+      @output.puts("Winner! #{@game.winner} has won.") if @game.over?
     end
 
     private
@@ -106,17 +118,6 @@ module Battleship
     rescue ArgumentError, Game::StateError => e
       @output.puts e.message
       true
-    end
-
-    def evaluate_turn
-      previous_player = @game.current_player
-      message = yield
-      player_changed = previous_player != @game.current_player
-
-      clear if player_changed
-      @output.puts(message) if message
-      @output.puts("Now it's #{@game.current_player}'s turn.") if player_changed
-      @output.puts("Winner! #{@game.winner} has won.") if @game.over?
     end
   end
 
@@ -145,12 +146,22 @@ module Battleship
     }.freeze
 
     def self.parse_coord(label)
+      valid_label!(label)
       row = label[0].upcase.ord - 'A'.ord
       col = label[1..].to_i - 1
       Vector[row, col]
     end
 
+    def self.valid_label!(label)
+      raise ArgumentError, "Invalid coordinate: #{label}" if label.nil? || label.empty?
+      raise ArgumentError, "Invalid coordinate: #{label}" if label.length != 2
+      raise ArgumentError, "Invalid coordinate: #{label}" unless label[0] =~ /[A-Za-z]/ && label[1] =~ /\d/
+    end
+
+    private_class_method :valid_label!
+
     def self.format_coord(vec)
+      vec = Vector[*vec] if vec.is_a?(Array)
       row_char = ('A'.ord + vec[0]).chr
       "#{row_char}#{vec[1] + 1}"
     end

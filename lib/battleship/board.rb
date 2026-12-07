@@ -5,7 +5,6 @@ require 'matrix'
 module Battleship
   # Represents the game board for Battleship, managing ship placement, firing, and board state.
   class Board
-    CHARS = { hit: '[X]', miss: '[O]', hide: '[ ]', show: '[%.1s]' }.freeze
     DIRECTIONS = { horizontal: Vector[0, 1], vertical: Vector[1, 0] }.freeze
 
     attr_reader :rows, :columns, :coordinates, :ships, :shots
@@ -29,7 +28,7 @@ module Battleship
       # Store bidirectional links
       coords.each { |v| @coordinates[v] = ship }
       ship.assign(coords)
-      coords
+      ship
     end
 
     # Fire at a coordinate (e.g., `"B3"`)
@@ -60,30 +59,10 @@ module Battleship
     end
 
     def show(hide: true)
-      [header_row] + Array.new(@rows) { |row| build_row(row, hide:) }
+      Display.new(self).show(hide: hide)
     end
 
     private
-
-    def header_row
-      [' '] + (1..@columns).to_a.map { |n| " #{n} " }
-    end
-
-    def build_row(row, hide:)
-      label = ('A'.ord + row).chr
-      cells = Array.new(@columns) do |col|
-        cell_display(Vector[row, col], hide:)
-      end
-      [label, *cells]
-    end
-
-    def cell_display(coord, hide:)
-      ship = ship_at(coord)
-      return ship ? CHARS[:hit] : CHARS[:miss] if @shots.include?(coord)
-      return CHARS[:show] % ship.name if ship && !hide
-
-      CHARS[:hide]
-    end
 
     def out_of_bounds?(coords)
       coords.any? { |v| v[0].negative? || v[0] >= @rows || v[1].negative? || v[1] >= @columns }
@@ -110,16 +89,53 @@ module Battleship
       ship
     end
 
+    class PlacementError < ArgumentError; end
+
     def build_coordinates(ship, coord, dir)
       raise ArgumentError, "Invalid direction: #{dir}" unless DIRECTIONS.key?(dir)
 
       coord = Vector[*coord] unless coord.is_a?(Vector)
       # Calculate all Vector coordinates the ship spans
       coords = (0...ship.length).map { |step| coord + (DIRECTIONS[dir] * step) }
-      raise ArgumentError, 'Ship placement out of bounds' if out_of_bounds?(coords)
-      raise ArgumentError, 'Ship overlaps another' if overlaps?(coords)
+      raise PlacementError, "Ship placement out of bounds: #{coord.to_a}" if out_of_bounds?(coords)
+      raise PlacementError, 'Ship overlaps another' if overlaps?(coords)
 
       coords
+    end
+
+    # Display class for rendering the board
+    class Display
+      CHARS = { hit: '[X]', miss: '[O]', hide: '[ ]', show: '[%.1s]' }.freeze
+
+      def initialize(board)
+        @board = board
+      end
+
+      def show(hide: true)
+        [header_row] + Array.new(@board.rows) { |row| build_row(row, hide:) }
+      end
+
+      private
+
+      def header_row
+        [' '] + (1..@board.columns).to_a.map { |n| " #{n} " }
+      end
+
+      def build_row(row, hide:)
+        label = ('A'.ord + row).chr
+        cells = Array.new(@board.columns) do |col|
+          cell_display(Vector[row, col], hide:)
+        end
+        [label, *cells]
+      end
+
+      def cell_display(coord, hide:)
+        ship = @board.ship_at(coord)
+        return ship ? CHARS[:hit] : CHARS[:miss] if @board.shots.include?(coord)
+        return CHARS[:show] % ship.name if ship && !hide
+
+        CHARS[:hide]
+      end
     end
   end
 end
